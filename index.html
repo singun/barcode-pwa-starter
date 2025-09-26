@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Barcode PWA PoC</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#111827">
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Apple SD Gothic Neo, NanumBarunGothic, sans-serif; background:#0b1220; color:#e5e7eb; }
+    header { padding:16px; background:#111827; position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; }
+    header h1 { font-size:18px; margin:0; font-weight:700; }
+    main { padding:16px; display:grid; gap:16px; max-width:720px; margin:0 auto; }
+    .card { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:16px; box-shadow: 0 1px 8px rgba(0,0,0,.2); }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    button { background:#2563eb; color:white; border:0; padding:10px 14px; border-radius:10px; font-weight:600; cursor:pointer; }
+    button.secondary { background:#374151; }
+    #video { width:100%; aspect-ratio: 3 / 4; background:black; border-radius:12px; }
+    #overlay { position:relative; }
+    .reticle {
+      position:absolute; inset:20% 10%;
+      border:2px dashed rgba(255,255,255,.6); border-radius:12px;
+      pointer-events:none;
+    }
+    #result { font-size:16px; word-break:break-all; }
+    .badge { display:inline-block; padding:4px 8px; border-radius:999px; background:#1f2937; color:#d1d5db; font-size:12px; }
+    .install-banner { display:none; gap:10px; align-items:center; }
+    .install-banner.show { display:flex; }
+    a { color:#93c5fd; }
+    footer { opacity:.7; font-size:13px; padding:16px; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/icons/icon-192.png" alt="" width="28" height="28" style="border-radius:6px" />
+    <h1>Barcode PWA PoC</h1>
+    <div style="margin-left:auto" class="install-banner" id="installBanner">
+      <span>홈 화면에 추가해 설치해보세요</span>
+      <button id="btnInstall" class="secondary">설치</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row" id="supportRow">
+          <span class="badge" id="badgePWA">PWA</span>
+          <span class="badge" id="badgeBD">BarcodeDetector</span>
+          <span class="badge" id="badgeZXing">ZXing fallback</span>
+        </div>
+        <div class="row">
+          <button id="btnStart">스캔 시작</button>
+          <button id="btnStop" class="secondary">정지</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="overlay">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="reticle" aria-hidden="true"></div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <strong>결과:</strong>
+        <div id="result">아직 인식된 코드가 없습니다.</div>
+      </div>
+      <p style="margin-top:8px; opacity:.8">Tip: 책 뒷면의 <em>ISBN 바코드</em>를 사각 틀 안에 맞춰주세요. 조명이 밝을수록 인식률이 올라갑니다.</p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>문제가 있나요? 수동 입력/테스트 가이드</summary>
+        <ul>
+          <li>HTTPS 환경에서 테스트하거나 <code>localhost</code>에서 실행하세요.</li>
+          <li>iOS PWA에서는 저조도 환경에서 인식이 떨어질 수 있어요. 밝은 곳에서 시도해보세요.</li>
+          <li>대안: ISBN 13자리 숫자를 직접 입력 → 서버에서 메타데이터 조회</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <footer>© PoC. Uses BarcodeDetector when available, falls back to ZXing.</footer>
+
+  <script src="/zxing.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
