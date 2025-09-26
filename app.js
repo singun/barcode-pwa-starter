@@ -1,12 +1,11 @@
-// app.js
-// Register Service Worker
+// app.js (path-agnostic for GH Pages)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(console.error);
+    // Place sw.js beside index.html and scope to current directory
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(console.error);
   });
 }
 
-// Install banner (PWA)
 let deferredPrompt;
 const installBanner = document.getElementById('installBanner');
 const btnInstall = document.getElementById('btnInstall');
@@ -33,7 +32,6 @@ const badgeZX = document.getElementById('badgeZXing');
 
 let stream;
 let rafId;
-let usingZXing = false;
 let zxingCodeReader;
 
 function setBadgeState(el, ok) {
@@ -48,11 +46,7 @@ setBadgeState(badgeZX, !!window.ZXing);
 
 async function openCamera() {
   stream = await navigator.mediaDevices.getUserMedia({
-    video: {
-      facingMode: { ideal: 'environment' },
-      width: { ideal: 1280 },
-      focusMode: 'continuous'
-    },
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
     audio: false
   });
   video.srcObject = stream;
@@ -62,7 +56,7 @@ async function openCamera() {
 async function stopCamera() {
   if (rafId) cancelAnimationFrame(rafId);
   if (zxingCodeReader) {
-    await zxingCodeReader.reset();
+    try { await zxingCodeReader.reset(); } catch {}
     zxingCodeReader = null;
   }
   if (stream) {
@@ -94,32 +88,43 @@ async function startBarcodeDetectorLoop() {
 }
 
 async function startZXingLoop() {
-  usingZXing = true;
-  const { BrowserMultiFormatReader } = window.ZXing;
-  zxingCodeReader = new BrowserMultiFormatReader();
+  const waitForZXing = () => new Promise((resolve, reject) => {
+    const started = Date.now();
+    (function poll(){
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) return resolve();
+      if (Date.now()-started > 8000) return reject(new Error('ZXing load timeout'));
+      setTimeout(poll, 100);
+    })();
+  });
   try {
-    const deviceId = null; // auto-select back camera
+    await waitForZXing();
+    const { BrowserMultiFormatReader } = window.ZXing;
+    zxingCodeReader = new BrowserMultiFormatReader();
+    const deviceId = null;
     await zxingCodeReader.decodeFromVideoDevice(deviceId, 'video', (res, err) => {
       if (res) {
         resultEl.textContent = res.getText();
         stopCamera();
       }
-      // ignore err frames
     });
   } catch (e) {
     console.error(e);
+    resultEl.textContent = 'ZXing 로더를 불러오지 못했습니다.';
   }
 }
 
 btnStart.addEventListener('click', async () => {
-  resultEl.textContent = '스캔 중...';
-  await openCamera();
-  if ('BarcodeDetector' in window) {
-    startBarcodeDetectorLoop();
-  } else if (window.ZXing) {
-    startZXingLoop();
-  } else {
-    resultEl.textContent = '이 브라우저는 바코드 인식을 지원하지 않습니다.';
+  try {
+    resultEl.textContent = '스캔 중... (권한 팝업을 허용하세요)';
+    await openCamera();
+    if ('BarcodeDetector' in window) {
+      startBarcodeDetectorLoop();
+    } else {
+      startZXingLoop();
+    }
+  } catch (err) {
+    console.error(err);
+    resultEl.textContent = '카메라를 열 수 없습니다. 브라우저 권한/HTTPS를 확인하세요.';
   }
 });
 
